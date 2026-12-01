@@ -41,7 +41,9 @@ PROFIL = {
                  r"infirmi|m[ée]decin|pharmac|technicien|[ée]lectric|plombi|m[ée]canic|"
                  r"chauffeur|cariste|soudeu|juriste|avocat|auditeur|data|commercial terrain|"
                  r"business developer|cuisinier|boulang|boucher|aide[- ]soignant|"
-                 r"auxiliaire de vie|enseignant|professeur|alternan|apprenti|stage",
+                 r"auxiliaire de vie|enseignant|professeur|alternan|apprenti|stage|petite enfance|"
+                 r"puéricult|atsem|t[ée]l[ée]prospect|t[ée]l[ée]vend|gestionnaire|bilingue|anglais|"
+                 r"r[ée]ceptionniste de nuit",
     # Départements les plus proches (94 = domicile) : bonus de proximité.
     "departements_proches": {"94": 3, "77": 2, "75": 2, "93": 2, "91": 1, "92": 0, "95": 0, "78": -1},
 }
@@ -90,7 +92,7 @@ def drapeaux(titre, contenu):
     exp = re.search(r"(\d{1,2})\s*an(?:s|\(s\)|n[ée]es?)?\s*(?:d['’ ]|minimum|exig|requis|d’exp|d'exp)", bas)
     return {
         "duree_mois": int(duree.group(1)) if duree else None,
-        "experience_annees": int(exp.group(1)) if exp else None,
+        "experience_annees": int(exp.group(1)) if exp and int(exp.group(1)) <= 15 else None,
         "permis": bool(re.search(r"permis (b|de conduire)\s*(exig|oblig|requis|indispensable)", bas)),
         "diplome_superieur": bool(re.search(r"bac\s*\+\s*[3-5]|master|dipl[ôo]me d['’]ing[ée]nieur", bas)),
         "temps_partiel": bool(re.search(r"temps partiel|mi-temps|part[- ]time", bas)),
@@ -104,6 +106,8 @@ def evaluer(o):
     raison = ""
     if re.search(PROFIL["titres_ko"], t):
         raison = "métier hors profil"
+    elif re.search(r"formation|academy|acad[ée]mie|[ée]cole", o["entreprise"].lower()):
+        raison = "organisme de formation (pas un vrai CDD)"
     elif re.search(r"\bcdi\b|int[ée]rim|freelance|ind[ée]pendant", t) and "cdd" not in t:
         raison = "pas un CDD"
     elif o["experience_annees"] and o["experience_annees"] >= 3:
@@ -199,7 +203,7 @@ def france_travail(jours):
                 continue
             extrait = texte(desc.group(1)) if desc else ""
             o = {"source": "France Travail", "id": ident, "titre": texte(titre.group(1)) if titre else "",
-                 "entreprise": entreprise, "lieu": lieu, "date": texte(date.group(1)) if date else "",
+                 "entreprise": entreprise.strip(" -\n"), "lieu": lieu, "date": texte(date.group(1)) if date else "",
                  "lien": f"https://candidat.francetravail.fr/offres/recherche/detail/{ident}",
                  "contrat": contrat_t, "extrait": extrait[:300], "description": "",
                  "departement": departement(lieu)}
